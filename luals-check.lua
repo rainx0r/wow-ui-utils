@@ -1,3 +1,4 @@
+---@diagnostic disable: undefined-global
 local fs = require("bee.filesystem")
 local json = require("json")
 
@@ -13,7 +14,7 @@ end
 -- Merge global definitions from various places
 local globals = {}
 local globalsRegex = nil
-local ws = fs.path(CHECK or CHECK_WORKER)
+local ws = fs.current_path()
 
 -- Handle .luacheckrc
 local luacheckCfg = ws / ".luacheckrc"
@@ -67,6 +68,6 @@ return {
     ["lowercase-global"] = "Error",
   },
   ["Lua.workspace.ignoreDir"] = {
-    "RainUtils/Libs",
+    "Libs",
   },
 }

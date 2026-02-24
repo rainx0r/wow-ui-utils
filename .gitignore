@@ -1,4 +1,5 @@
 .direnv/
 .envrc
 .DS_Store
-.wow-dev-internal/
+.vscode/
+

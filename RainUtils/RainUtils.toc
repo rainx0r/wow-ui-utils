@@ -3,11 +3,13 @@
 ## Notes: Some utils to make my UI fit together!
 ## Author: Rain
 ## Version: 0.1.0
+## Dependencies: Masque
 ## OptionalDeps: LibSharedMedia-3.0
 
 Libs\LibStub\LibStub.lua
 Libs\LibSharedMedia-3.0\lib.xml
 
 main.lua
-dcBuyout.lua
-gtfo.lua
+# auras/infAurasButtonTemplate.xml
+# auras/infAuras.lua
+# auras/infAuras.xml
