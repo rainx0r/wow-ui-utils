@@ -1,0 +1,46 @@
+{
+  "nodes": {
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1771848320,
+        "narHash": "sha256-0MAd+0mun3K/Ns8JATeHT1sX28faLII5hVLq0L3BdZU=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "2fc6539b481e1d2569f25f8799236694180c0993",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "wow-api": "wow-api"
+      }
+    },
+    "wow-api": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1771906421,
+        "narHash": "sha256-0lvmJeOLzyQMRFOCKEljioeDavpNxtlOs3+zENQfy1g=",
+        "ref": "refs/heads/master",
+        "rev": "dd53e66d40cb760372880bc9beba856b20d363c0",
+        "revCount": 1501,
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/Ketho/vscode-wow-api.git"
+      },
+      "original": {
+        "submodules": true,
+        "type": "git",
+        "url": "https://github.com/Ketho/vscode-wow-api.git"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
