@@ -5,10 +5,11 @@
 local _ = ""
 local max = max
 local floor = floor
+local abs = math.abs
 local hooksecurefunc = hooksecurefunc
 local collectgarbage = collectgarbage
 local GetTime = GetTime
--- local UnitAura = C_UnitAuras.GetAuraDataByIndex
+local InCombatLockdown = InCombatLockdown
 local UnitName = UnitName
 local UnitClass = UnitClass
 local UnitIsPlayer = UnitIsPlayer
@@ -46,6 +47,136 @@ debuffs:SetAttribute("unit", state)
 infAurasSecStateHandler:SetFrameRef("infAuras_Buffs", buffHeader)
 infAurasSecStateHandler:SetFrameRef("infAuras_Debuffs", debuffHeader)
 RegisterStateDriver(infAurasSecStateHandler, "aurastate", "[vehicleui] invehicle; notinvehicle")
+
+local buffMover, debuffMover
+local auraIconDimension = 28
+
+local function setMoverPositionFromConfig(mover, cfg)
+  mover:ClearAllPoints()
+  mover:SetPoint(cfg.point, UIParent, cfg.point, cfg.x, cfg.y)
+end
+
+local function setConfigOffsetsFromMoverPosition(mover, cfg)
+  local function getPointCoordinates(frame, point)
+    local left, right, top, bottom = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
+    local centerX, centerY = frame:GetCenter()
+
+    if point == "TOPLEFT" then
+      return left, top
+    elseif point == "TOP" then
+      return centerX, top
+    elseif point == "TOPRIGHT" then
+      return right, top
+    elseif point == "LEFT" then
+      return left, centerY
+    elseif point == "RIGHT" then
+      return right, centerY
+    elseif point == "BOTTOMLEFT" then
+      return left, bottom
+    elseif point == "BOTTOM" then
+      return centerX, bottom
+    elseif point == "BOTTOMRIGHT" then
+      return right, bottom
+    else
+      return centerX, centerY
+    end
+  end
+
+  local refX, refY = getPointCoordinates(UIParent, cfg.point)
+  local moverX, moverY = getPointCoordinates(mover, cfg.point)
+  if refX and refY and moverX and moverY then
+    cfg.x = moverX - refX
+    cfg.y = moverY - refY
+  end
+end
+
+local function createAuraMover(name, dbKey)
+  local mover = CreateFrame("Frame", name, UIParent)
+  mover:SetSize(16, 16)
+  mover:SetFrameStrata("DIALOG")
+  mover:SetMovable(true)
+  mover:EnableMouse(true)
+  mover:RegisterForDrag("LeftButton")
+  mover:SetClampedToScreen(false)
+  mover.dbKey = dbKey
+
+  local moverColorR, moverColorG, moverColorB = 0, 0.7608, 1
+  local baseFillAlpha, hoverFillAlpha = 0.22, 0.36
+  local baseBorderAlpha, hoverBorderAlpha = 0.7, 1
+
+  local bg = mover:CreateTexture(nil, "BACKGROUND")
+  bg:SetAllPoints()
+  bg:SetColorTexture(moverColorR, moverColorG, moverColorB, baseFillAlpha)
+
+  local label = mover:CreateFontString(nil, "OVERLAY")
+  label:SetPoint("CENTER")
+  label:SetFont(STANDARD_TEXT_FONT, 16, "OUTLINE")
+  label:SetText(dbKey == "buff" and "Buffs" or "Debuffs")
+  label:SetTextColor(moverColorR, moverColorG, moverColorB, 0.95)
+
+  local function setMoverHoverState(hovered)
+    bg:SetColorTexture(moverColorR, moverColorG, moverColorB, hovered and hoverFillAlpha or baseFillAlpha)
+    label:SetTextColor(moverColorR, moverColorG, moverColorB, hovered and 1 or 0.95)
+  end
+
+  mover:SetScript("OnEnter", function()
+    setMoverHoverState(true)
+  end)
+  mover:SetScript("OnLeave", function()
+    setMoverHoverState(false)
+  end)
+
+  mover:SetScript("OnDragStart", function(self)
+    if InCombatLockdown() then
+      print("|cff00c2ffRain|rUtils aura anchors cannot be moved in combat")
+      return
+    end
+    self:StartMoving()
+    self:SetScript("OnUpdate", function(frame)
+      if InCombatLockdown() then
+        return
+      end
+      setConfigOffsetsFromMoverPosition(frame, RainUtils.db.auras[frame.dbKey])
+      RainUtils:ApplyAurasConfig(true)
+    end)
+  end)
+  mover:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    self:SetScript("OnUpdate", nil)
+    local cfg = RainUtils.db.auras[self.dbKey]
+    if InCombatLockdown() then
+      setMoverPositionFromConfig(self, cfg)
+      print("|cff00c2ffRain|rUtils aura anchors cannot be moved in combat")
+      return
+    end
+    setConfigOffsetsFromMoverPosition(self, cfg)
+    RainUtils:ApplyAurasConfig()
+  end)
+
+  return mover
+end
+
+local function setMoverState(mover, header, cfg, unlocked)
+  local columns = max(header:GetAttribute("wrapAfter") or 1, 1)
+  local rows = max((header:GetAttribute("maxWraps") or 0) + 1, 1)
+  local xStep = abs(header:GetAttribute("xOffset") or 0)
+  local yStep = abs(header:GetAttribute("wrapYOffset") or 0)
+  local width = (auraIconDimension + (columns - 1) * xStep) * cfg.scale
+  local height = (auraIconDimension + (rows - 1) * yStep) * cfg.scale
+  mover:SetSize(width, height)
+
+  setMoverPositionFromConfig(mover, cfg)
+  if unlocked then
+    mover:Show()
+  else
+    mover:Hide()
+  end
+end
+
+local function initMovers()
+  buffMover = createAuraMover("RainUtils_BuffAuraMover", "buff")
+  debuffMover = createAuraMover("RainUtils_DebuffAuraMover", "debuff")
+end
 
 do
   local child
@@ -344,16 +475,22 @@ local function setHeaderAttributes(header, template, isBuff, cfg)
   header:HookScript("OnEvent", updateStyle)
 end
 
-function RainUtils:ApplyAurasConfig()
+function RainUtils:ApplyAurasConfig(skipMoverUpdate)
   local aurasConfig = self.db.auras
+  local unlocked = EditModeManagerFrame and EditModeManagerFrame.IsEditModeActive and EditModeManagerFrame:IsEditModeActive() or false
 
   buffHeader:SetScale(aurasConfig.buff.scale)
   buffHeader:ClearAllPoints()
-  buffHeader:SetPoint(aurasConfig.buff.point, aurasConfig.buff.x, aurasConfig.buff.y)
+  buffHeader:SetPoint(aurasConfig.buff.point, aurasConfig.buff.x / aurasConfig.buff.scale, aurasConfig.buff.y / aurasConfig.buff.scale)
 
   debuffHeader:SetScale(aurasConfig.debuff.scale)
   debuffHeader:ClearAllPoints()
-  debuffHeader:SetPoint(aurasConfig.debuff.point, aurasConfig.debuff.x, aurasConfig.debuff.y)
+  debuffHeader:SetPoint(aurasConfig.debuff.point, aurasConfig.debuff.x / aurasConfig.debuff.scale, aurasConfig.debuff.y / aurasConfig.debuff.scale)
+
+  if not skipMoverUpdate and buffMover and debuffMover then
+    setMoverState(buffMover, buffHeader, aurasConfig.buff, unlocked)
+    setMoverState(debuffMover, debuffHeader, aurasConfig.debuff, unlocked)
+  end
 end
 
 function infAuras:ADDON_LOADED(event, addon)
@@ -377,6 +514,17 @@ function infAuras:ADDON_LOADED(event, addon)
   -- init headers
   setHeaderAttributes(buffHeader, "infBuffButtonTemplate", true, aurasConfig)
   setHeaderAttributes(debuffHeader, "infDebuffButtonTemplate", false, aurasConfig)
+
+  if EventRegistry then
+    EventRegistry:RegisterCallback("EditMode.Enter", function()
+      RainUtils:ApplyAurasConfig()
+    end, "RainUtils_infAuras")
+    EventRegistry:RegisterCallback("EditMode.Exit", function()
+      RainUtils:ApplyAurasConfig()
+    end, "RainUtils_infAuras")
+  end
+
+  initMovers()
   RainUtils:ApplyAurasConfig()
   buffHeader:Show()
   debuffHeader:Show()

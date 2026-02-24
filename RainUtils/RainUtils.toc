@@ -1,5 +1,5 @@
 ## Interface: 120001,120000
-## Title: |cff03fcd3Rain|rUtils
+## Title: |cff00c2ffRain|rUtils
 ## Notes: Some utils to make my UI fit together!
 ## Author: Rain
 ## Version: 0.1.0

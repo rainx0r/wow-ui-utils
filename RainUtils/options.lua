@@ -2,21 +2,21 @@ RainUtils.defaults = {
   auras = {
     buff = {
       point = "TOPRIGHT",
-      x = -2,
-      y = -4,
+      x = -2.6,
+      y = -5.2,
       scale = 1.3,
     },
     debuff = {
       point = "TOPRIGHT",
-      x = -94,
-      y = -103,
+      x = -225.6,
+      y = -247.2,
       scale = 2.4,
     },
   },
 }
 
 local function RegisterCanvas(frame)
-  local cat = Settings.RegisterCanvasLayoutCategory(frame, frame.name, frame.name)
+  local cat = Settings.RegisterCanvasLayoutCategory(frame, frame.name)
   cat.ID = frame.name
   Settings.RegisterAddOnCategory(cat)
 end

@@ -126,6 +126,8 @@
         "RAID_CLASS_COLORS",
         "RegisterStateDriver",
         "Settings",
-        "RESET"
+        "RESET",
+        "MinimalSliderWithSteppersMixin",
+        "EditModeManagerFrame"
     ]
 }

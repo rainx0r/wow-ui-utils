@@ -72,7 +72,7 @@ SlashCmdList.RAINU = function(msg, editBox)
   if msg == "reset" then
     _G.RainUtilsDB = CopyTable(RainUtils.defaults)
     RainUtils.db = RainUtilsDB
-    print("|cff03fcd3Rain|rUtils settings has been reset to default")
+    print("|cff00c2ffRain|rUtils settings has been reset to default")
   else
     Settings.OpenToCategory(RainUtils.settings.main.category.ID)
   end
