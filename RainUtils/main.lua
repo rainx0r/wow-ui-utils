@@ -35,15 +35,13 @@ function RainUtils:ADDON_LOADED(event, addOnName)
   if addOnName == addon then
     _G.RainUtilsDB = _G.RainUtilsDB or {}
     self.db = _G.RainUtilsDB
-    for k, v in pairs(self.defaults) do
-      if self.db[k] == nil then
-        self.db[k] = ns:copy(v)
-      end
-    end
+    ns:applyDefaults(self.db, self.defaults)
 
     self:HideChatScrollBar()
     self:InjectLSMResources()
-    self:initAuras()
+    if self.db.auras.enabled ~= false then
+      self:initAuras()
+    end
     self:InitialiseOptions()
 
     initialised = true

@@ -1,5 +1,6 @@
 RainUtils.defaults = {
   auras = {
+    enabled = true,
     buff = {
       point = "TOPRIGHT",
       x = -2.6,
@@ -56,8 +57,22 @@ function RainUtils:InitialiseOptions()
   self.settings.main.panel = CreateFrame("Frame")
   self.settings.main.panel.name = "RainUtils"
 
-  self.settings.main.category = Settings.RegisterVerticalLayoutCategory(self.settings.main.panel.name)
+  self.settings.main.category, self.settings.main.layout = Settings.RegisterVerticalLayoutCategory(self.settings.main.panel.name)
   Settings.RegisterAddOnCategory(self.settings.main.category)
+
+  self.settings.main.aurasEnabled = {}
+  self.settings.main.aurasEnabled.setting = Settings.RegisterAddOnSetting(
+    self.settings.main.category,
+    "RAINUTILS_AURAS_ENABLED",
+    "enabled",
+    self.db.auras,
+    Settings.VarType.Boolean,
+    "Enable custom auras",
+    self.defaults.auras.enabled
+  )
+  self.settings.main.aurasEnabled.frame =
+    Settings.CreateCheckbox(self.settings.main.category, self.settings.main.aurasEnabled.setting, "Toggle RainUtils aura replacement. Requires /reload.")
+  self.settings.main.layout:AddInitializer(Settings.CreateElementInitializer("SettingsListSectionHeaderTemplate", { name = "Enabling or disabling modules requires /reload." }))
 
   self.settings.auras = {}
   self.settings.auras.panel = CreateFrame("Frame")

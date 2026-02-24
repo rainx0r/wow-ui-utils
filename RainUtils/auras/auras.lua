@@ -488,6 +488,10 @@ function RainUtils:ApplyAurasConfig(skipMoverUpdate)
 end
 
 function RainUtils:initAuras()
+  if self.db.auras.enabled == false then
+    return
+  end
+
   local aurasConfig = self.db.auras
 
   -- hide blizz auras
