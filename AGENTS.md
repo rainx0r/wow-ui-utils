@@ -30,6 +30,7 @@
 - Avoid excessive nil checks.
 - Avoid unnecessary defensive guards.
 - Avoid defensive fallbacks unless absolutely necessary.
+- Do not create unnecessary utility functions that will only be used once or twice. Only lift logic out if it's > 20 LOC or extra complex. Try to keep the namespaces as clean as possible.
 - Only add in fallbacks for stuff like SavedVariables db version handling.
 - When updating code to work with the latest WoW API, make the least changes necessary.
 - Do not edit code that does not need to be changed when making changes.

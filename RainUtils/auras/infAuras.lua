@@ -19,6 +19,21 @@ local GetInventoryItemTexture = GetInventoryItemTexture
 local BuffFrame = BuffFrame
 local DebuffFrame = DebuffFrame
 
+local AURAS_DEFAULTS = {
+  buff = {
+    point = "TOPRIGHT",
+    x = -2,
+    y = -4,
+    scale = 1.3,
+  },
+  debuff = {
+    point = "TOPRIGHT",
+    x = -94,
+    y = -103,
+    scale = 2.4,
+  },
+}
+
 local infAuras = CreateFrame("FRAME", nil, UIParent)
 infAuras:SetScript("OnEvent", function(self, event, ...)
   self[event](self, event, ...)
@@ -27,6 +42,13 @@ infAuras:RegisterEvent("ADDON_LOADED")
 
 local Masque = LibStub("Masque", true)
 local MasqueGroup = {}
+
+local function initAurasSavedVariables()
+  if RainUtilsDB.auras == nil then
+    RainUtilsDB.auras = CopyTable(AURAS_DEFAULTS, false)
+  end
+  return RainUtilsDB.auras
+end
 
 -- init secure aura headers
 local buffHeader = CreateFrame("Frame", "infAuras_Buffs", UIParent, "SecureAuraHeaderTemplate")
@@ -303,7 +325,7 @@ do
   end
 end
 
-local function setHeaderAttributes(header, template, isBuff)
+local function setHeaderAttributes(header, template, isBuff, cfg)
   local s = function(...)
     header:SetAttribute(...)
   end
@@ -329,9 +351,9 @@ local function setHeaderAttributes(header, template, isBuff)
   if isBuff then
     s("includeWeapons", 1)
     s("weaponTemplate", "infBuffButtonTemplate")
-    header:SetScale(1.3)
+    header:SetScale(cfg.buff.scale)
   else
-    header:SetScale(2.4)
+    header:SetScale(cfg.debuff.scale)
   end
 
   header.filter = isBuff and "HELPFUL" or "HARMFUL"
@@ -345,11 +367,13 @@ local function setHeaderAttributes(header, template, isBuff)
 end
 
 function infAuras:ADDON_LOADED(event, addon)
-  if addon ~= "infAuras" then
+  -- print(addon)
+  if addon ~= "RainUtils" then
     return
   end
 
   self:UnregisterEvent(event)
+  local aurasConfig = initAurasSavedVariables()
 
   -- hide blizz auras
   BuffFrame:Hide()
@@ -361,12 +385,14 @@ function infAuras:ADDON_LOADED(event, addon)
   MasqueGroup = Masque:Group("infAuras")
 
   -- init headers
-  setHeaderAttributes(buffHeader, "infBuffButtonTemplate", true)
-  buffHeader:SetPoint("TOPRIGHT", -2, -4)
+  setHeaderAttributes(buffHeader, "infBuffButtonTemplate", true, aurasConfig)
+  buffHeader:ClearAllPoints()
+  buffHeader:SetPoint(aurasConfig.buff.point, aurasConfig.buff.x, aurasConfig.buff.y)
   buffHeader:Show()
 
-  setHeaderAttributes(debuffHeader, "infDebuffButtonTemplate", false)
-  debuffHeader:SetPoint("TOPRIGHT", -94, -103)
+  setHeaderAttributes(debuffHeader, "infDebuffButtonTemplate", false, aurasConfig)
+  debuffHeader:ClearAllPoints()
+  debuffHeader:SetPoint(aurasConfig.debuff.point, aurasConfig.debuff.x, aurasConfig.debuff.y)
   debuffHeader:Show()
 
   -- tidy up

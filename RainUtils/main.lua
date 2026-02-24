@@ -1,4 +1,6 @@
--- 1. Frame Strata for typical suspects
+_G.RainUtilsDB = _G.RainUtilsDB or {}
+
+-- 1. Frame strata fixes for typical suspects
 -- Credit to https://www.reddit.com/r/wow/comments/m9dyp9/frame_strata_addon/
 local frame = CreateFrame("Frame", "FramesStrataFix")
 frame:RegisterEvent("ADDON_LOADED")

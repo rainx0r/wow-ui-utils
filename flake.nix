@@ -53,8 +53,8 @@
                 --configpath="${./luals-check.lua}" \
                 --api_libraries="${wow-api}/Annotations"
 
-              echo "==> stylua --check $target"
-              stylua --check "$target"
+              echo "==> stylua --check --respect-ignores $target"
+              stylua --check --respect-ignores "$target"
 
               echo "✅ wow-lint passed"
             '';
