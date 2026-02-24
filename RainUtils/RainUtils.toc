@@ -11,6 +11,9 @@ Libs\LibStub\LibStub.lua
 Libs\LibSharedMedia-3.0\lib.xml
 
 main.lua
+options.lua
+utils.lua
+
 auras/infAurasButtonTemplate.xml
 auras/infAuras.lua
 auras/infAuras.xml

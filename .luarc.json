@@ -124,6 +124,7 @@
         "DebuffFrame",
         "STANDARD_TEXT_FONT",
         "RAID_CLASS_COLORS",
-        "RegisterStateDriver"
+        "RegisterStateDriver",
+        "Settings"
     ]
 }

@@ -1,53 +1,73 @@
-_G.RainUtilsDB = _G.RainUtilsDB or {}
+_G.RainUtils = CreateFrame("Frame")
+local addon, ns = ...
+local initialised, keystoneLayoutFixed, rangeDisplayFixed = false, false, false
 
--- 1. Frame strata fixes for typical suspects
--- Credit to https://www.reddit.com/r/wow/comments/m9dyp9/frame_strata_addon/
-local frame = CreateFrame("Frame", "FramesStrataFix")
-frame:RegisterEvent("ADDON_LOADED")
+function RainUtils:OnEvent(event, ...)
+  self[event](self, event, ...)
+end
+RainUtils:SetScript("OnEvent", RainUtils.OnEvent)
+RainUtils:RegisterEvent("ADDON_LOADED")
 
--- Fix layout, set keystones and rangedisplay on top
-local handlers = {
-  ["Blizzard_ChallengesUI"] = function()
-    ChallengesKeystoneFrame:HookScript("OnShow", function()
-      ChallengesKeystoneFrame:SetFrameStrata("DIALOG")
-    end)
-  end,
-  ["RangeDisplay"] = function()
-    RangeDisplayFrame_playertarget:HookScript("OnShow", function()
-      RangeDisplayFrame_playertarget:SetFrameStrata("DIALOG")
-    end)
-  end,
-}
-
-local function FramesStrataFix_OnEventHandler(self, event, ...)
-  if event == "ADDON_LOADED" then
-    local name = select(1, ...)
-    if handlers[name] ~= nil then
-      handlers[name]()
-    end
-  elseif handlers[event] ~= nil then
-    handlers[event]()
+function RainUtils:HideChatScrollBar()
+  -- From SneekeeMods, hide chat scrollbar. Also from https://wago.io/SyiBVzJEX hide everything else
+  for i = 1, 10 do
+    local b = _G["ChatFrame" .. i].ScrollBar
+    local c = _G["ChatFrame" .. i].ScrollToBottomButton
+    b:UnregisterAllEvents()
+    b:SetScript("OnShow", b.Hide)
+    c:SetScript("OnShow", c.Hide)
+    b:Hide()
+    c:Hide()
+    c:SetWidth(0.1)
+    b:SetWidth(0.1)
   end
 end
 
-frame:SetScript("OnEvent", FramesStrataFix_OnEventHandler)
+function RainUtils:InjectLSMResources()
+  -- 2. Flat.tga
+  local LSM = LibStub("LibSharedMedia-3.0")
 
--- From SneekeeMods, hide chat scrollbar. Also from https://wago.io/SyiBVzJEX hide everything else
-for i = 1, 10 do
-  local b = _G["ChatFrame" .. i].ScrollBar
-  local c = _G["ChatFrame" .. i].ScrollToBottomButton
-  b:UnregisterAllEvents()
-  b:SetScript("OnShow", b.Hide)
-  c:SetScript("OnShow", c.Hide)
-  b:Hide()
-  c:Hide()
-  c:SetWidth(0.1)
-  b:SetWidth(0.1)
+  LSM:Register("border", "Flat", "Interface\\AddOns\\" .. addon .. "\\media\\Flat.tga")
+  LSM:Register("statusbar", "Flat", "Interface\\AddOns\\" .. addon .. "\\media\\Flat.tga")
 end
 
--- 2. Flat.tga
-local addon, _ = ...
-local LSM = LibStub("LibSharedMedia-3.0")
+function RainUtils:ADDON_LOADED(event, addOnName)
+  if addOnName == addon then
+    _G.RainUtilsDB = RainUtilsDB or {}
+    self.db = RainUtilsDB
+    for k, v in pairs(self.defaults) do
+      if self.db[k] == nil then
+        self.db[k] = ns:copy(v)
+      end
+    end
 
-LSM:Register("border", "Flat", "Interface\\AddOns\\" .. addon .. "\\media\\Flat.tga")
-LSM:Register("statusbar", "Flat", "Interface\\AddOns\\" .. addon .. "\\media\\Flat.tga")
+    self:HideChatScrollBar()
+    self:InjectLSMResources()
+    self:InitialiseOptions()
+
+    initialised = true
+  -- Fix layout, set keystones and rangedisplay on top
+  -- Credit to https://www.reddit.com/r/wow/comments/m9dyp9/frame_strata_addon/
+  elseif addOnName == "Blizzard_ChallengesUI" then
+    ChallengesKeystoneFrame:HookScript("OnShow", function()
+      ChallengesKeystoneFrame:SetFrameStrata("DIALOG")
+    end)
+    keystoneLayoutFixed = true
+  elseif addOnName == "RangeDisplay" then
+    RangeDisplayFrame_playertarget:HookScript("OnShow", function()
+      RangeDisplayFrame_playertarget:SetFrameStrata("DIALOG")
+    end)
+    rangeDisplayFixed = true
+  end
+
+  if initialised and keystoneLayoutFixed and rangeDisplayFixed then
+    self:UnregisterEvent(event)
+  end
+end
+
+_G.SLASH_RAINU = "/ru"
+_G.SLASH_RAINU = "/rainutils"
+
+SlashCmdList.RAINU = function(msg, editBox)
+  Settings.OpenToCategory(RainUtils.panel_main.name)
+end

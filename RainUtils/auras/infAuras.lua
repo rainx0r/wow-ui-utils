@@ -19,21 +19,6 @@ local GetInventoryItemTexture = GetInventoryItemTexture
 local BuffFrame = BuffFrame
 local DebuffFrame = DebuffFrame
 
-local AURAS_DEFAULTS = {
-  buff = {
-    point = "TOPRIGHT",
-    x = -2,
-    y = -4,
-    scale = 1.3,
-  },
-  debuff = {
-    point = "TOPRIGHT",
-    x = -94,
-    y = -103,
-    scale = 2.4,
-  },
-}
-
 local infAuras = CreateFrame("FRAME", nil, UIParent)
 infAuras:SetScript("OnEvent", function(self, event, ...)
   self[event](self, event, ...)
@@ -42,13 +27,6 @@ infAuras:RegisterEvent("ADDON_LOADED")
 
 local Masque = LibStub("Masque", true)
 local MasqueGroup = {}
-
-local function initAurasSavedVariables()
-  if RainUtilsDB.auras == nil then
-    RainUtilsDB.auras = CopyTable(AURAS_DEFAULTS, false)
-  end
-  return RainUtilsDB.auras
-end
 
 -- init secure aura headers
 local buffHeader = CreateFrame("Frame", "infAuras_Buffs", UIParent, "SecureAuraHeaderTemplate")
@@ -373,7 +351,7 @@ function infAuras:ADDON_LOADED(event, addon)
   end
 
   self:UnregisterEvent(event)
-  local aurasConfig = initAurasSavedVariables()
+  local aurasConfig = RainUtils.db.auras
 
   -- hide blizz auras
   BuffFrame:Hide()
