@@ -344,6 +344,18 @@ local function setHeaderAttributes(header, template, isBuff, cfg)
   header:HookScript("OnEvent", updateStyle)
 end
 
+function RainUtils:ApplyAurasConfig()
+  local aurasConfig = self.db.auras
+
+  buffHeader:SetScale(aurasConfig.buff.scale)
+  buffHeader:ClearAllPoints()
+  buffHeader:SetPoint(aurasConfig.buff.point, aurasConfig.buff.x, aurasConfig.buff.y)
+
+  debuffHeader:SetScale(aurasConfig.debuff.scale)
+  debuffHeader:ClearAllPoints()
+  debuffHeader:SetPoint(aurasConfig.debuff.point, aurasConfig.debuff.x, aurasConfig.debuff.y)
+end
+
 function infAuras:ADDON_LOADED(event, addon)
   -- print(addon)
   if addon ~= "RainUtils" then
@@ -364,13 +376,9 @@ function infAuras:ADDON_LOADED(event, addon)
 
   -- init headers
   setHeaderAttributes(buffHeader, "infBuffButtonTemplate", true, aurasConfig)
-  buffHeader:ClearAllPoints()
-  buffHeader:SetPoint(aurasConfig.buff.point, aurasConfig.buff.x, aurasConfig.buff.y)
-  buffHeader:Show()
-
   setHeaderAttributes(debuffHeader, "infDebuffButtonTemplate", false, aurasConfig)
-  debuffHeader:ClearAllPoints()
-  debuffHeader:SetPoint(aurasConfig.debuff.point, aurasConfig.debuff.x, aurasConfig.debuff.y)
+  RainUtils:ApplyAurasConfig()
+  buffHeader:Show()
   debuffHeader:Show()
 
   -- tidy up

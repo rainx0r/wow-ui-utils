@@ -72,14 +72,38 @@ function RainUtils:InitialiseOptions()
     "scale",
     self.db.auras.buff,
     Settings.VarType.Number,
-    "Buff Scale",
+    "Buff scale",
     self.defaults.auras.buff.scale
   )
+  self.settings.auras.buffScale.setting:SetValueChangedCallback(function()
+    RainUtils:ApplyAurasConfig()
+  end)
 
-  self.settings.auras.buffScale.options = Settings.CreateSliderOptions(1, 3, 0.1)
+  self.settings.auras.buffScale.options = Settings.CreateSliderOptions(1, 4, 0.1)
   self.settings.auras.buffScale.options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
     return string.format("%.1fx", value)
   end)
   self.settings.auras.buffScale.frame =
-    Settings.CreateSlider(self.settings.auras.category, self.settings.auras.buffScale.setting, self.settings.auras.buffScale.options, "Buff Scale")
+    Settings.CreateSlider(self.settings.auras.category, self.settings.auras.buffScale.setting, self.settings.auras.buffScale.options, "Set the scale of the buff icons")
+
+  self.settings.auras.debuffScale = {}
+  self.settings.auras.debuffScale.setting = Settings.RegisterAddOnSetting(
+    self.settings.auras.category,
+    "RAINUTILS_AURAS_DEBUFF_SCALE",
+    "scale",
+    self.db.auras.debuff,
+    Settings.VarType.Number,
+    "Debuff scale",
+    self.defaults.auras.debuff.scale
+  )
+  self.settings.auras.debuffScale.setting:SetValueChangedCallback(function()
+    RainUtils:ApplyAurasConfig()
+  end)
+
+  self.settings.auras.debuffScale.options = Settings.CreateSliderOptions(1, 4, 0.1)
+  self.settings.auras.debuffScale.options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
+    return string.format("%.1fx", value)
+  end)
+  self.settings.auras.debuffScale.frame =
+    Settings.CreateSlider(self.settings.auras.category, self.settings.auras.debuffScale.setting, self.settings.auras.debuffScale.options, "Set the scale of the debuff icons")
 end
