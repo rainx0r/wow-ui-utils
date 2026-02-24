@@ -33,8 +33,8 @@ end
 
 function RainUtils:ADDON_LOADED(event, addOnName)
   if addOnName == addon then
-    _G.RainUtilsDB = RainUtilsDB or {}
-    self.db = RainUtilsDB
+    _G.RainUtilsDB = _G.RainUtilsDB or {}
+    self.db = _G.RainUtilsDB
     for k, v in pairs(self.defaults) do
       if self.db[k] == nil then
         self.db[k] = ns:copy(v)
@@ -65,9 +65,15 @@ function RainUtils:ADDON_LOADED(event, addOnName)
   end
 end
 
-_G.SLASH_RAINU = "/ru"
-_G.SLASH_RAINU = "/rainutils"
+_G.SLASH_RAINU1 = "/ru"
+_G.SLASH_RAINU2 = "/rainutils"
 
 SlashCmdList.RAINU = function(msg, editBox)
-  Settings.OpenToCategory(RainUtils.panel_main.name)
+  if msg == "reset" then
+    _G.RainUtilsDB = CopyTable(RainUtils.defaults)
+    RainUtils.db = RainUtilsDB
+    print("|cff03fcd3Rain|rUtils settings has been reset to default")
+  else
+    Settings.OpenToCategory(RainUtils.settings.main.category.ID)
+  end
 end

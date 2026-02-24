@@ -21,9 +21,65 @@ local function RegisterCanvas(frame)
   Settings.RegisterAddOnCategory(cat)
 end
 
-function RainUtils:InitialiseOptions()
-  self.panel_main = CreateFrame("Frame")
-  self.panel_main.name = "RainUtils"
+function RainUtils:CreateSlider(category, data)
+  local options = Settings.CreateSliderOptions(data.min, data.max, data.step)
+  options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, data.format)
 
-  RegisterCanvas(self.panel_main)
+  local setting = Settings.RegisterAddOnSetting(category, data.name, data.variable, data.table, data.varType, data.label, data.default)
+  if data.callback then
+    setting:SetValueChangedCallback(data.callback)
+  end
+  Settings.CreateSlider(category, setting, options, data.tooltip)
+end
+
+-- function RainUtils:CreateSlider(name, variable, defaultValue, minValue, maxValue, step)
+--   local function GetValue()
+--     return RainUtils.db.slider or defaultValue
+--   end
+
+--   local function SetValue(value)
+--     MyAddOn_SavedVars.slider = value
+--   end
+
+--   local setting = Settings.RegisterProxySetting(category, variable, type(defaultValue), name, defaultValue, GetValue, SetValue)
+--   setting:SetValueChangedCallback(OnSettingChanged)
+
+--   local tooltip = "This is a tooltip for the slider."
+--   local options = Settings.CreateSliderOptions(minValue, maxValue, step)
+--   options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right)
+--   Settings.CreateSlider(category, setting, options, tooltip)
+-- end
+
+function RainUtils:InitialiseOptions()
+  self.settings = {}
+  self.settings.main = {}
+  self.settings.main.panel = CreateFrame("Frame")
+  self.settings.main.panel.name = "RainUtils"
+
+  self.settings.main.category = Settings.RegisterVerticalLayoutCategory(self.settings.main.panel.name)
+  Settings.RegisterAddOnCategory(self.settings.main.category)
+
+  self.settings.auras = {}
+  self.settings.auras.panel = CreateFrame("Frame")
+  self.settings.auras.panel.name = "Auras"
+  self.settings.auras.category = Settings.RegisterVerticalLayoutSubcategory(self.settings.main.category, self.settings.auras.panel.name)
+  Settings.RegisterAddOnCategory(self.settings.auras.category)
+
+  self.settings.auras.buffScale = {}
+  self.settings.auras.buffScale.setting = Settings.RegisterAddOnSetting(
+    self.settings.auras.category,
+    "RAINUTILS_AURAS_BUFF_SCALE",
+    "scale",
+    self.db.auras.buff,
+    Settings.VarType.Number,
+    "Buff Scale",
+    self.defaults.auras.buff.scale
+  )
+
+  self.settings.auras.buffScale.options = Settings.CreateSliderOptions(1, 3, 0.1)
+  self.settings.auras.buffScale.options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
+    return string.format("%.1fx", value)
+  end)
+  self.settings.auras.buffScale.frame =
+    Settings.CreateSlider(self.settings.auras.category, self.settings.auras.buffScale.setting, self.settings.auras.buffScale.options, "Buff Scale")
 end
