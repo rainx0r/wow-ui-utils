@@ -1,6 +1,6 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
 ..\FrameXML\UI.xsd">
-	<Button name="infBuffButtonTemplate" inherits="SecureActionButtonTemplate" virtual="true">
+	<Button name="RainUtils_BuffButtonTemplate" inherits="SecureActionButtonTemplate" virtual="true">
 		<Size x="28" y="28"/>
 		<Attributes>
 			<Attribute name="type" value="cancelaura"/>
@@ -24,7 +24,7 @@
 			</OnLeave>
 		</Scripts>
 	</Button>
-	<Button name="infDebuffButtonTemplate" inherits="SecureActionButtonTemplate" virtual="true">
+	<Button name="RainUtils_DebuffButtonTemplate" inherits="SecureActionButtonTemplate" virtual="true">
 		<Size x="28" y="28"/>
 		<Scripts>
 			<OnEnter>

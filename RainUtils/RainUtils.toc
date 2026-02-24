@@ -14,6 +14,6 @@ main.lua
 options.lua
 utils.lua
 
-auras/infAurasButtonTemplate.xml
-auras/infAuras.lua
-auras/infAuras.xml
+auras/aurasButtonTemplate.xml
+auras/auras.lua
+auras/auras.xml

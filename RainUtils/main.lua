@@ -43,6 +43,7 @@ function RainUtils:ADDON_LOADED(event, addOnName)
 
     self:HideChatScrollBar()
     self:InjectLSMResources()
+    self:initAuras()
     self:InitialiseOptions()
 
     initialised = true

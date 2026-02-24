@@ -1,5 +1,5 @@
 ----------------------------------------------
--- infAuras
+-- auras
 ----------------------------------------------
 
 local _ = ""
@@ -20,33 +20,27 @@ local GetInventoryItemTexture = GetInventoryItemTexture
 local BuffFrame = BuffFrame
 local DebuffFrame = DebuffFrame
 
-local infAuras = CreateFrame("FRAME", nil, UIParent)
-infAuras:SetScript("OnEvent", function(self, event, ...)
-  self[event](self, event, ...)
-end)
-infAuras:RegisterEvent("ADDON_LOADED")
-
 local Masque = LibStub("Masque", true)
 local MasqueGroup = {}
 
 -- init secure aura headers
-local buffHeader = CreateFrame("Frame", "infAuras_Buffs", UIParent, "SecureAuraHeaderTemplate")
-local debuffHeader = CreateFrame("Frame", "infAuras_Debuffs", UIParent, "SecureAuraHeaderTemplate")
-local infAurasSecStateHandler = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
-infAurasSecStateHandler:SetAttribute(
+local buffHeader = CreateFrame("Frame", "RainUtils_AurasBuffs", UIParent, "SecureAuraHeaderTemplate")
+local debuffHeader = CreateFrame("Frame", "RainUtils_AurasDebuffs", UIParent, "SecureAuraHeaderTemplate")
+local auraStateHandler = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
+auraStateHandler:SetAttribute(
   "_onstate-aurastate",
   [[
-local buffs = self:GetFrameRef("infAuras_Buffs")
-local debuffs = self:GetFrameRef("infAuras_Debuffs")
+local buffs = self:GetFrameRef("RainUtils_AurasBuffs")
+local debuffs = self:GetFrameRef("RainUtils_AurasDebuffs")
 local state = newstate == "invehicle" and "vehicle" or "player"
 buffs:SetAttribute("unit", state)
 debuffs:SetAttribute("unit", state)
 ]]
 )
 
-infAurasSecStateHandler:SetFrameRef("infAuras_Buffs", buffHeader)
-infAurasSecStateHandler:SetFrameRef("infAuras_Debuffs", debuffHeader)
-RegisterStateDriver(infAurasSecStateHandler, "aurastate", "[vehicleui] invehicle; notinvehicle")
+auraStateHandler:SetFrameRef("RainUtils_AurasBuffs", buffHeader)
+auraStateHandler:SetFrameRef("RainUtils_AurasDebuffs", debuffHeader)
+RegisterStateDriver(auraStateHandler, "aurastate", "[vehicleui] invehicle; notinvehicle")
 
 local buffMover, debuffMover
 local auraIconDimension = 28
@@ -196,7 +190,7 @@ do
   end
 end
 
-function infAuras:createAuraButton(btn, filter)
+local function createAuraButton(btn, filter)
   local ic, tx, bd, vf, dr, st
 
   -- subframe for icon and border
@@ -347,7 +341,7 @@ do
 
   updateAuraButtonStyle = function(btn, filter)
     if not btn.created then
-      infAuras:createAuraButton(btn, filter)
+      createAuraButton(btn, filter)
     end
     aurainfo = C_UnitAuras.GetAuraDataByIndex(
       ---@diagnostic disable-next-line: param-type-mismatch
@@ -383,7 +377,7 @@ do
 
   updateWeaponEnchantButtonStyle = function(btn, slot, hasEnchant, rTime)
     if not btn.created then
-      infAuras:createAuraButton(btn)
+      createAuraButton(btn)
     end
     if hasEnchant then
       btn.slotID = GetInventorySlotInfo(slot)
@@ -459,7 +453,7 @@ local function setHeaderAttributes(header, template, isBuff, cfg)
 
   if isBuff then
     s("includeWeapons", 1)
-    s("weaponTemplate", "infBuffButtonTemplate")
+    s("weaponTemplate", "RainUtils_BuffButtonTemplate")
     header:SetScale(cfg.buff.scale)
   else
     header:SetScale(cfg.debuff.scale)
@@ -493,14 +487,8 @@ function RainUtils:ApplyAurasConfig(skipMoverUpdate)
   end
 end
 
-function infAuras:ADDON_LOADED(event, addon)
-  -- print(addon)
-  if addon ~= "RainUtils" then
-    return
-  end
-
-  self:UnregisterEvent(event)
-  local aurasConfig = RainUtils.db.auras
+function RainUtils:initAuras()
+  local aurasConfig = self.db.auras
 
   -- hide blizz auras
   BuffFrame:Hide()
@@ -509,23 +497,23 @@ function infAuras:ADDON_LOADED(event, addon)
   DebuffFrame:UnregisterAllEvents()
 
   -- buttonfacade
-  MasqueGroup = Masque:Group("infAuras")
+  MasqueGroup = Masque:Group("auras")
 
   -- init headers
-  setHeaderAttributes(buffHeader, "infBuffButtonTemplate", true, aurasConfig)
-  setHeaderAttributes(debuffHeader, "infDebuffButtonTemplate", false, aurasConfig)
+  setHeaderAttributes(buffHeader, "RainUtils_BuffButtonTemplate", true, aurasConfig)
+  setHeaderAttributes(debuffHeader, "RainUtils_DebuffButtonTemplate", false, aurasConfig)
 
   if EventRegistry then
     EventRegistry:RegisterCallback("EditMode.Enter", function()
       RainUtils:ApplyAurasConfig()
-    end, "RainUtils_infAuras")
+    end, "RainUtils_auras")
     EventRegistry:RegisterCallback("EditMode.Exit", function()
       RainUtils:ApplyAurasConfig()
-    end, "RainUtils_infAuras")
+    end, "RainUtils_auras")
   end
 
   initMovers()
-  RainUtils:ApplyAurasConfig()
+  self:ApplyAurasConfig()
   buffHeader:Show()
   debuffHeader:Show()
 
