@@ -4,7 +4,6 @@
 
 local _ = ""
 local max = max
-local floor = floor
 local abs = math.abs
 local hooksecurefunc = hooksecurefunc
 local collectgarbage = collectgarbage
@@ -17,6 +16,7 @@ local UnitInVehicle = UnitInVehicle
 local GetWeaponEnchantInfo = GetWeaponEnchantInfo
 local GetInventorySlotInfo = GetInventorySlotInfo
 local GetInventoryItemTexture = GetInventoryItemTexture
+local issecretvalue = issecretvalue
 local BuffFrame = BuffFrame
 local DebuffFrame = DebuffFrame
 
@@ -45,6 +45,32 @@ RegisterStateDriver(auraStateHandler, "aurastate", "[vehicleui] invehicle; notin
 local buffMover, debuffMover
 local auraIconDimension = 28
 local blizzardAurasHooked = false
+local tctcRuleID = "rainutils_auras_duration"
+
+local function registerTullaCTCRule()
+  local tullaCTC = rawget(_G, "tullaCTC")
+  if not tullaCTC or not tullaCTC.RegisterRule then
+    return
+  end
+
+  if tullaCTC.IterateRules then
+    for _, rule in tullaCTC:IterateRules() do
+      if rule.id == tctcRuleID then
+        return
+      end
+    end
+  end
+
+  tullaCTC:RegisterRule({
+    id = tctcRuleID,
+    priority = 50,
+    displayName = "RainUtils Aura Durations",
+    enabled = true,
+    match = function(cooldown)
+      return cooldown and cooldown.rainutilsAuraDuration == true
+    end,
+  })
+end
 
 local function hideBlizzardAuras()
   BuffFrame:Hide()
@@ -212,7 +238,7 @@ do
 end
 
 local function createAuraButton(btn, filter)
-  local ic, tx, bd, vf, dr, st
+  local ic, tx, bd, vf, st, cd
 
   -- subframe for icon and border
   ic = CreateFrame("Button", nil, btn)
@@ -243,17 +269,6 @@ local function createAuraButton(btn, filter)
   vf:SetFrameLevel(20)
   btn.vFrame = vf
 
-  -- duration text
-  dr = vf:CreateFontString(nil, "OVERLAY")
-  dr:SetPoint("TOP", ic, "BOTTOM", 0, 2)
-  if filter == "HARMFUL" then
-    dr:SetFont(STANDARD_TEXT_FONT, 7.5, "OUTLINE")
-  else
-    dr:SetTextColor(1, 0.82, 0)
-    dr:SetFont(STANDARD_TEXT_FONT, 9, "OUTLINE")
-  end
-  btn.text = dr
-
   -- stack count
   st = vf:CreateFontString(nil, "OVERLAY")
   st:SetPoint("BOTTOMRIGHT", ic, "BOTTOMRIGHT", -5, 4)
@@ -261,108 +276,45 @@ local function createAuraButton(btn, filter)
   st:SetFont(STANDARD_TEXT_FONT, 8, "OUTLINE")
   btn.stacks = st
 
+  -- duration countdown (numbers only), anchored below the icon
+  cd = CreateFrame("Cooldown", nil, vf, "CooldownFrameTemplate")
+  cd.rainutilsAuraDuration = true
+  cd:ClearAllPoints()
+  cd:SetPoint("TOP", ic, "BOTTOM", 0, -3)
+  cd:SetSize(auraIconDimension, 2)
+  cd:SetUseAuraDisplayTime(true)
+  cd:SetDrawSwipe(false)
+  cd:SetDrawEdge(false)
+  cd:SetDrawBling(false)
+  cd:SetHideCountdownNumbers(false)
+  cd:SetCountdownFont(STANDARD_TEXT_FONT)
+  cd:GetCountdownFontString():SetFont(STANDARD_TEXT_FONT, 9, "OUTLINE")
+  btn.durationText = cd
+
   -- buttonfacade
   MasqueGroup:AddButton(btn.icon, { Icon = btn.icon.tex, Border = btn.MSQborder })
 
-  btn.lastUpdate = 0
-  btn.filter = filter
   btn.created = true
-  --btn.cAlpha = 1
 end
 
-local formatTimeRemaining
-do
-  formatTimeRemaining = function(timeLeft)
-    local hours, minutes, seconds = floor((timeLeft % 86400) / 3600), floor((timeLeft % 3600) / 60), timeLeft % 60
-    if hours ~= 0 then
-      return ("%d:%.2d:%.2d"):format(hours, minutes, seconds)
-    else
-      return ("%d:%.2d"):format(minutes, seconds)
-    end
+local function ensureBuffButtonClicks(btn)
+  if btn.clicksRegistered or InCombatLockdown() then
+    return
   end
-end
-
---[[local formatTimeRemaining
-do
-	formatTimeRemaining = function(timeLeft)
-		local days, hours, minutes, seconds = floor(timeLeft / 86400), floor((timeLeft % 86400) / 3600), floor((timeLeft % 3600) / 60), timeLeft % 60
-		if days ~= 0 then
-			return ("%d:%.2d:%.2d:%.2d"):format(days, hours, minutes, seconds)
-		elseif hours ~= 0 then
-			return ("%d:%.2d:%.2d"):format(hours, minutes, seconds)
-		elseif minutes ~= 0 then
-			return ("%d:%.2d"):format(minutes, seconds)
-		else
-			return ("%d"):format(seconds)
-		end
-	end
-end]]
-
---[[local function updateBlink(btn)
-	if btn.cAlpha >= 1 then btn.increasing = false elseif btn.cAlpha <= 0.15 then btn.increasing = true end
-	btn.cAlpha = btn.cAlpha + (btn.increasing and 0.05 or -0.05)
-	btn:SetAlpha(btn.cAlpha)
-end]]
-
-local UpdateAuraButtonCD
-do
-  local aurainfo, msecs
-
-  UpdateAuraButtonCD = function(btn, elapsed)
-    if btn.lastUpdate < btn.freq then
-      btn.lastUpdate = btn.lastUpdate + elapsed
-      return
-    end
-    btn.lastUpdate = 0
-
-    aurainfo = C_UnitAuras.GetAuraDataByIndex(
-      ---@diagnostic disable-next-line: param-type-mismatch
-      UnitInVehicle("player") and "vehicle" or "player",
-      btn:GetID(),
-      btn.filter
-    )
-    if aurainfo then
-      if aurainfo.name and aurainfo.duration > 0 then
-        msecs = max(aurainfo.expirationTime - GetTime(), 0)
-        btn.text:SetText(formatTimeRemaining(msecs))
-
-        btn.rTime = msecs
-        --if btn.rTime < 12 then btn.freq = .05 end
-        --if btn.rTime <= 10.9 then updateBlink(btn) end
-      end
-    end
-  end
-end
-
-local UpdateWeaponEnchantButtonCD
-do
-  local mh, oh, rTime
-
-  UpdateWeaponEnchantButtonCD = function(btn, elapsed)
-    if btn.lastUpdate < btn.freq then
-      btn.lastUpdate = btn.lastUpdate + elapsed
-      return
-    end
-    btn.lastUpdate = 0
-
-    _, mh, _, _, _, oh = GetWeaponEnchantInfo()
-    rTime = (btn.slotID == 16) and mh or oh
-
-    btn.rTime = rTime / 1000
-    btn.text:SetText(formatTimeRemaining(btn.rTime))
-
-    --if btn.rTime < 12 then btn.freq = .05 end
-    --if btn.rTime <= 10.9 then updateBlink(btn) end
-  end
+  btn:RegisterForClicks("RightButtonDown")
+  btn.clicksRegistered = true
 end
 
 local updateAuraButtonStyle
 do
-  local aurainfo
+  local aurainfo, duration, expirationTime, applications, timeMod
 
   updateAuraButtonStyle = function(btn, filter)
     if not btn.created then
       createAuraButton(btn, filter)
+    end
+    if filter == "HELPFUL" then
+      ensureBuffButtonClicks(btn)
     end
     aurainfo = C_UnitAuras.GetAuraDataByIndex(
       ---@diagnostic disable-next-line: param-type-mismatch
@@ -372,22 +324,21 @@ do
     )
     if aurainfo then
       btn.icon.tex:SetTexture(aurainfo.icon)
-      if aurainfo.duration > 0 then
-        btn.rTime = aurainfo.expirationTime - GetTime()
-        btn.freq = 1
-        --btn.cAlpha = 1
-        btn:SetScript("OnUpdate", UpdateAuraButtonCD)
-        UpdateAuraButtonCD(btn, 5)
+      duration = aurainfo.duration
+      expirationTime = aurainfo.expirationTime
+      timeMod = aurainfo.timeMod or 1
+      if duration and expirationTime then
+        btn.durationText:SetCooldownFromExpirationTime(expirationTime, duration, timeMod)
       else
-        btn.text:SetText("")
-        btn:SetScript("OnUpdate", nil)
+        btn.durationText:SetCooldown(0, 0, 1)
       end
       --btn:SetAlpha(1)
-      btn.stacks:SetText(aurainfo.applications ~= nil and ((aurainfo.applications > 1) and aurainfo.applications or "") or "")
+      applications = aurainfo.applications
+      ---@diagnostic disable-next-line: param-type-mismatch
+      btn.stacks:SetText(applications and not issecretvalue(applications) and applications > 1 and applications or "")
     else
-      btn.text:SetText("")
       btn.stacks:SetText("")
-      btn:SetScript("OnUpdate", nil)
+      btn.durationText:SetCooldown(0, 0, 1)
     end
   end
 end
@@ -400,20 +351,15 @@ do
     if not btn.created then
       createAuraButton(btn)
     end
+    ensureBuffButtonClicks(btn)
     if hasEnchant then
       btn.slotID = GetInventorySlotInfo(slot)
       icon = GetInventoryItemTexture("player", btn.slotID)
       btn.icon.tex:SetTexture(icon)
-      btn.rTime = rTime / 1000
-      btn.freq = 1
-      --btn.cAlpha = 1
-      btn.duration = 1800
-      --btn:SetAlpha(1)
-      btn:SetScript("OnUpdate", UpdateWeaponEnchantButtonCD)
-      UpdateWeaponEnchantButtonCD(btn, 5)
+      rTime = rTime / 1000
+      btn.durationText:SetCooldownFromExpirationTime(GetTime() + rTime, rTime, 1)
     else
-      btn.text:SetText("")
-      btn:SetScript("OnUpdate", nil)
+      btn.durationText:SetCooldown(0, 0, 1)
     end
   end
 end
@@ -483,6 +429,7 @@ local function setHeaderAttributes(header, template, isBuff, cfg)
   header.filter = isBuff and "HELPFUL" or "HARMFUL"
 
   header:RegisterEvent("PLAYER_ENTERING_WORLD")
+  header:RegisterEvent("PLAYER_REGEN_ENABLED")
   header:RegisterEvent("GROUP_ROSTER_UPDATE")
   header:RegisterEvent("GROUP_JOINED")
   header:RegisterEvent("PET_BATTLE_CLOSE")
@@ -553,13 +500,27 @@ hooksecurefunc(GameTooltip, "SetUnitAura", function(self, unit, index, filter)
   end
   local aurainfo = C_UnitAuras.GetAuraDataByIndex(unit, index, filter)
   if aurainfo then
-    local name = aurainfo.sourceUnit and UnitName(aurainfo.sourceUnit)
-    if name then
-      local _, class = UnitClass(aurainfo.sourceUnit)
-      local color = RAID_CLASS_COLORS[class]
+    local sourceUnit = aurainfo.sourceUnit
+    ---@diagnostic disable-next-line: param-type-mismatch
+    if sourceUnit and not issecretvalue(sourceUnit) then
+      local name = UnitName(sourceUnit)
+      if not name then
+        return
+      end
+      local _, class = UnitClass(sourceUnit)
+      local color = class and RAID_CLASS_COLORS[class]
       self:AddLine(" ")
-      self:AddLine(name, color.r, color.g, color.b)
+      if color then
+        self:AddLine(name, color.r, color.g, color.b)
+      else
+        self:AddLine(name)
+      end
       self:Show()
     end
   end
 end)
+
+registerTullaCTCRule()
+if EventUtil and EventUtil.ContinueOnAddOnLoaded then
+  EventUtil.ContinueOnAddOnLoaded("tullaCTC", registerTullaCTCRule)
+end

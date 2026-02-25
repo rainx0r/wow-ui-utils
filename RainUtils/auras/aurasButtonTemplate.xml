@@ -6,9 +6,6 @@
 			<Attribute name="type" value="cancelaura"/>
 		</Attributes>
 		<Scripts>
-			<OnLoad>
-				self:RegisterForClicks("RightButtonDown");
-			</OnLoad>
 			<OnEnter>
 				GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT");
 				GameTooltip:SetFrameLevel(self:GetFrameLevel() + 2);

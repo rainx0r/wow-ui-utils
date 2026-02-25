@@ -130,6 +130,8 @@
         "MinimalSliderWithSteppersMixin",
         "EditModeManagerFrame",
         "COMBATLOG",
-        "CHAT_FRAMES"
+        "CHAT_FRAMES",
+        "EventUtil",
+        "tullaCTC"
     ]
 }
