@@ -8,21 +8,6 @@ end
 RainUtils:SetScript("OnEvent", RainUtils.OnEvent)
 RainUtils:RegisterEvent("ADDON_LOADED")
 
-function RainUtils:HideChatScrollBar()
-  -- From SneekeeMods, hide chat scrollbar. Also from https://wago.io/SyiBVzJEX hide everything else
-  for i = 1, 10 do
-    local b = _G["ChatFrame" .. i].ScrollBar
-    local c = _G["ChatFrame" .. i].ScrollToBottomButton
-    b:UnregisterAllEvents()
-    b:SetScript("OnShow", b.Hide)
-    c:SetScript("OnShow", c.Hide)
-    b:Hide()
-    c:Hide()
-    c:SetWidth(0.1)
-    b:SetWidth(0.1)
-  end
-end
-
 function RainUtils:InjectLSMResources()
   -- 2. Flat.tga
   local LSM = LibStub("LibSharedMedia-3.0")
@@ -37,8 +22,8 @@ function RainUtils:ADDON_LOADED(event, addOnName)
     self.db = _G.RainUtilsDB
     ns:applyDefaults(self.db, self.defaults)
 
-    self:HideChatScrollBar()
     self:InjectLSMResources()
+    self:InitChatFrameSkins()
     if self.db.auras.enabled ~= false then
       self:initAuras()
     end

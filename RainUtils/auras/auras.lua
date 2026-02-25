@@ -501,7 +501,7 @@ function RainUtils:initAuras()
   DebuffFrame:UnregisterAllEvents()
 
   -- buttonfacade
-  MasqueGroup = Masque:Group("auras")
+  MasqueGroup = Masque:Group("RainUtils Auras")
 
   -- init headers
   setHeaderAttributes(buffHeader, "RainUtils_BuffButtonTemplate", true, aurasConfig)
