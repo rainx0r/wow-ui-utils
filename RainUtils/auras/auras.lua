@@ -44,6 +44,27 @@ RegisterStateDriver(auraStateHandler, "aurastate", "[vehicleui] invehicle; notin
 
 local buffMover, debuffMover
 local auraIconDimension = 28
+local blizzardAurasHooked = false
+
+local function hideBlizzardAuras()
+  BuffFrame:Hide()
+  DebuffFrame:Hide()
+  BuffFrame:UnregisterAllEvents()
+  DebuffFrame:UnregisterAllEvents()
+end
+
+local function enforceBlizzardAurasHidden()
+  if blizzardAurasHooked then
+    return
+  end
+  BuffFrame:HookScript("OnShow", function(self)
+    self:Hide()
+  end)
+  DebuffFrame:HookScript("OnShow", function(self)
+    self:Hide()
+  end)
+  blizzardAurasHooked = true
+end
 
 local function setMoverPositionFromConfig(mover, cfg)
   mover:ClearAllPoints()
@@ -495,10 +516,8 @@ function RainUtils:initAuras()
   local aurasConfig = self.db.auras
 
   -- hide blizz auras
-  BuffFrame:Hide()
-  DebuffFrame:Hide()
-  BuffFrame:UnregisterAllEvents()
-  DebuffFrame:UnregisterAllEvents()
+  hideBlizzardAuras()
+  enforceBlizzardAurasHidden()
 
   -- buttonfacade
   MasqueGroup = Masque:Group("RainUtils Auras")
@@ -509,9 +528,11 @@ function RainUtils:initAuras()
 
   if EventRegistry then
     EventRegistry:RegisterCallback("EditMode.Enter", function()
+      hideBlizzardAuras()
       RainUtils:ApplyAurasConfig()
     end, "RainUtils_auras")
     EventRegistry:RegisterCallback("EditMode.Exit", function()
+      hideBlizzardAuras()
       RainUtils:ApplyAurasConfig()
     end, "RainUtils_auras")
   end
